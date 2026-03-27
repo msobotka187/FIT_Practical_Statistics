@@ -1,0 +1,168 @@
+```{r}
+library(eurostat)
+library(ggplot2)
+library(corrplot)
+library(vtable)
+library(cowplot)
+library(moments)
+library(e1071)
+library(scales)
+library(glue)
+```
+
+```{r}
+df_raw <- get_eurostat("cens_21dwbno_r3", time_format = "num")
+df_clean <- subset(df_raw,
+                   unit == "NR" &
+                   n_person == "TOTAL" &
+                   building %in% c("RES1", "RES2", "RES_GE3") &
+                   TIME_PERIOD == 2021 &
+                   grepl("^BE", geo) &
+                   nchar(as.character(geo)) == 5)
+
+df_clean <- df_clean[!is.na(df_clean$values), c("geo", "building", "values")]
+df_clean <- df_clean[order(df_clean$geo, df_clean$building), ]
+data <- df_clean
+```
+
+```{r}
+cat("Prvních 6 řádků (abychom věděli, jak vypadá dataset):\n")
+print(head(data))
+
+cat("\nRozměry datasetu:\n")
+print(glue("Dataset má {nrow(data)} řádků a {ncol(data)} sloupců."))
+
+cat("\nPočet záznamů, které jsou NaN:\n")
+print(colSums(is.na(data)))
+
+cat("\nUnikátní hodnoty v datasetu pro jednotlivé sloupce:\n")
+lapply(data, unique)
+
+cat("\nPočty unikátních hodnot pro jednotlivé sloupce:\n")
+sapply(data, function(x) length(unique(x)))
+```
+
+### Pozorování
+
+-   Dataset má 3 sloupce; `geo`, `building` a `values`
+    -   `geo`: udává pětimístný kód jednotlivých regionů v Belgii, máme 45 různých regionů
+    -   `buliding`: nabývá 3 hodnot:
+        -   **RES1**: jedna bytová jednotka
+        -   **RES2**: budova s dvěma byty
+        -   **RES_GE3**: budova s třemi a více byty
+    -   `values`: udává počet obydlí v jednotlivých regionech pro jednotlivé skupiny `building`
+-   V datasetu nemáme žádné chybějící hodnoty.
+-   Objevuje se zde i hodnota 0, ale ta dává smysl, že v regionu není například žádná bytová jednotka s třemi a více byty.
+-   Celý náš dataset má 135 záznamů.
+
+```{r}
+cat("Základní statistické míry:\n")
+print(summary(df_clean))
+
+skew <- tapply(df_clean$values, df_clean$building, skewness)
+kurt <- tapply(df_clean$values, df_clean$building, kurtosis)
+
+cat("Šikmost:\n")
+print(skew)
+cat("\nŠpičatost:\n")
+print(kurt)
+```
+
+### Interpretace:
+
+-   **Vysoká variabilita**: Rozsah hodnot od 0 až po 412 tisíc.
+
+-   Vidíme velký **rozdíl** mezi *průměrem* a *mediánem*. Většina regionů má spíše menší počet obydlí, ale celkový průměr posouvá nahoru několik velmi urbanizovaných regionů.
+
+-   **RES_GE3** (Budovy se 3 a více byty):
+
+    -   **Šikmost:** $4.54$ - Vysoká, kladná šikmost. Ve většině regionů je relativně málo bytovek, ale v pár regionů (nejspíše velkoměst), kde je koncentrace obrovská.
+    -   **Špičatost:** $22.0$ - Velmi vysoká špičatost. Data jsou velmi koncentrovaná s těžkými konci, //TODO
+
+-   **RES1** (Rodinné domy - jedna bytová jednotka):
+
+    -   **Šikmost:** $0.95$ - Mírná, kladná šikmost. Blíží se nejvíce Gaussovskému rozdělení. // TODO
+    -   **Špičatost:** $-0.01$ - Prakticky nulová špičatost. // TODO
+
+-   **RES2** (Dvojdomky - budovy s 2 byty):
+
+    -   **Šikmost:** $2.60$ - Vysoká, kladná šikmost. Podobně jako u RES_GE3, ve většině regionů je relativně málo těchto dvojdomů, ale jsou zde i výjimky, kde je koncentrace velká.
+    -   **Špičatost:** $7.32$ - Vysoká špičatost. // TODO
+
+```{r}
+# --- Grafy ---
+
+# Graf A: Boxplot pro srovnání distribuce a identifikaci odlehlých hodnot
+# (používáme logaritmickou škálu, protože RES1 a RES_GE3 budou mít obrovské rozdíly)
+plot_box <- ggplot(df_clean[df_clean$values != 0, ], aes(x = building, y = values, fill = building)) +
+  geom_boxplot() +
+  scale_y_continuous(
+    trans = "log", 
+    breaks = c(0, 10000, 100000, 400000),
+    labels = label_number(big.mark = " ")  # Pro lepší vypsání číselných hodnot
+  ) +
+  labs(title = "Distribuce počtů obydlí (log škála)", x = "Typ budovy", y = "Počet (log10)") +
+  theme_minimal()
+
+# Graf B: Histogramy
+plot_hist <- ggplot(df_clean, aes(x = values, fill = building)) +
+  geom_histogram(bins = 15, color = "black") +
+  facet_wrap(~building, scales = "free") +
+  scale_x_continuous(labels = label_number(big.mark = " ", scale_cut = cut_short_scale())) +
+  labs(title = "Histogramy četností dle typů budov", x = "Počet obydlí", y = "Četnost") +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+# Graf C: Podíl RES1, RES2 a RES_GE3 v každém regionu
+plot_structure <- ggplot(df_clean, aes(x = geo, y = values, fill = building)) +
+  geom_bar(stat = "identity", position = "fill") +
+  coord_flip() +
+  scale_y_continuous(labels = label_percent()) +
+  labs(title = "Relativní struktura budov v regionech BE", x = "NUTS 3 Region", y = "Podíl") +
+  theme_minimal() +
+  theme(axis.text.y = element_text(size = 6))
+
+plot_grid(plot_box)
+plot_grid(plot_hist)
+plot_grid(plot_structure)
+```
+
+### Interpretace
+
+-   **Graf 1** (boxplot):
+    -   **RES1** má nejvýše položený medián a relativně malé "fousky", tedy hodnoty jsou více koncentrované a rozložení nemá tak velký rozptyl.
+    -   **RES2** má nejnížší medián, s trochu větším rozptylem, ale v belgických regionech tento typ obydlí nalezneme nejméně.
+    -   **RES_GE3** má nižší medián než RES1, ale v určitých regionech je tento typ obydlí více frekventovaný než RES1, rozložení má největší rozptyl.
+-   **Graf 2** (histogramy):
+    -   Na vsěch třech typech obydlí je vidět to kladné sešikmení.
+-   **Graf 3** (relativní podíl):
+    -   Tady krásně vidíme, jak **malé zastoupení RES2** má.
+    -   Pak si můžeme všimnout, jak **RES1 dominuje** ve většině regionů.
+    -   Ale také vidíme, jaké regiony (*BE100, BE211, BE256 a BE258*) tahají **nahoru** ten **průměr RES_GE3**.
+
+```{r}
+# region BEZZZ má pro všechny `building`s 0, takže součet je 0 a došlo by k dělení 0
+# proto ho tedy ostraníme pro testování
+ct <- xtabs(values ~ geo + building, data = data[data$geo != "BEZZZ", ])
+print(head(ct))
+
+# Uděláme Chí-kvadrát test nezávislosti
+chi_test <- chisq.test(ct)
+print(chi_test)
+```
+
+### Interpretace
+
+#### Tabulka
+
+-   V řádcích máme jednotlivé `geo`.
+-   Ve sloupcích máme `building`.
+-   V každém řádku (tedy pro všechny různé `geo`) máme vždy tři hodnoty (`values`), každá pro jeden typ budody (`building`)
+
+#### Testování
+
+-   **Cíl:** Testování závislosti - testujeme, zda existuje statisticky významná souvislost mezi regionem a typem budovy
+-   **Test:** Použijeme Pearsonův $\chi^2$ test nezávislosti.
+    -   **Nulová hypotéza** $(H_0)$**:** Typ budov `building` a region `geo` jsou **nezávislé** veličiny.
+    -   **Alternativní hypotéza** $(H_A)$**:** Typ budov `building` a region `geo` jsou **závislé** veličiny.
+-   **Výsledek:** $\text{p-hodnota} \lt 2.2\cdot10^{-16}$ je pod standardní hladinou významnosti $\alpha = 0.05$. **ZAMÍTÁME tedy nulovou hypotézu ve prospěch alternativní hypotézy.**

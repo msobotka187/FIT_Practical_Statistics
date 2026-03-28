@@ -25,6 +25,8 @@ df_clean <- df_clean[order(df_clean$geo, df_clean$building), ]
 data <- df_clean
 ```
 
+## Úloha 1
+
 ```{r}
 cat("Prvních 6 řádků (abychom věděli, jak vypadá dataset):\n")
 print(head(data))
@@ -46,10 +48,10 @@ sapply(data, function(x) length(unique(x)))
 
 -   Dataset má 3 sloupce; `geo`, `building` a `values`
     -   `geo`: udává pětimístný kód jednotlivých regionů v Belgii, máme 45 různých regionů
-    -   `buliding`: nabývá 3 hodnot:
+    -   `building`: nabývá 3 hodnot:
         -   **RES1**: jedna bytová jednotka
         -   **RES2**: budova s dvěma byty
-        -   **RES_GE3**: budova s třemi a více byty
+        -   **RES_GE3**: budova se třemi a více byty
     -   `values`: udává počet obydlí v jednotlivých regionech pro jednotlivé skupiny `building`
 -   V datasetu nemáme žádné chybějící hodnoty.
 -   Objevuje se zde i hodnota 0, ale ta dává smysl, že v regionu není například žádná bytová jednotka s třemi a více byty.
@@ -70,13 +72,13 @@ print(kurt)
 
 ### Interpretace:
 
--   **Vysoká variabilita**: Rozsah hodnot od 0 až po 412 tisíc.
+-   **Velký rozptyl**: Rozsah hodnot od 0 až po 412 tisíc.
 
 -   Vidíme velký **rozdíl** mezi *průměrem* a *mediánem*. Většina regionů má spíše menší počet obydlí, ale celkový průměr posouvá nahoru několik velmi urbanizovaných regionů.
 
 -   **RES_GE3** (Budovy se 3 a více byty):
 
-    -   **Šikmost:** $4.54$ - Vysoká, kladná šikmost. Ve většině regionů je relativně málo bytovek, ale v pár regionů (nejspíše velkoměst), kde je koncentrace obrovská.
+    -   **Šikmost:** $4.54$ - Vysoká, kladná šikmost. Ve většině regionů je relativně málo bytovek, ale je pár regionů (nejspíše velkoměst), kde je koncentrace obrovská.
     -   **Špičatost:** $22.0$ - Velmi vysoká špičatost. Data jsou velmi koncentrovaná s těžkými konci, //TODO
 
 -   **RES1** (Rodinné domy - jedna bytová jednotka):
@@ -107,7 +109,7 @@ plot_box <- ggplot(df_clean[df_clean$values != 0, ], aes(x = building, y = value
 # Graf B: Histogramy
 plot_hist <- ggplot(df_clean, aes(x = values, fill = building)) +
   geom_histogram(bins = 15, color = "black") +
-  facet_wrap(~building, scales = "free") +
+  facet_wrap(~building, scales = "free_x") +
   scale_x_continuous(labels = label_number(big.mark = " ", scale_cut = cut_short_scale())) +
   labs(title = "Histogramy četností dle typů budov", x = "Počet obydlí", y = "Četnost") +
   theme_minimal() +
@@ -131,24 +133,26 @@ plot_grid(plot_structure)
 
 -   **Graf 1** (boxplot):
     -   **RES1** má nejvýše položený medián a relativně malé "fousky", tedy hodnoty jsou více koncentrované a rozložení nemá tak velký rozptyl.
-    -   **RES2** má nejnížší medián, s trochu větším rozptylem, ale v belgických regionech tento typ obydlí nalezneme nejméně.
+    -   **RES2** má nejnižší medián, s trochu větším rozptylem, ale v belgických regionech tento typ obydlí nalezneme nejméně.
     -   **RES_GE3** má nižší medián než RES1, ale v určitých regionech je tento typ obydlí více frekventovaný než RES1, rozložení má největší rozptyl.
 -   **Graf 2** (histogramy):
-    -   Na vsěch třech typech obydlí je vidět to kladné sešikmení.
+    -   Na všech třech typech obydlí je vidět kladné sešikmení.
 -   **Graf 3** (relativní podíl):
     -   Tady krásně vidíme, jak **malé zastoupení RES2** má.
     -   Pak si můžeme všimnout, jak **RES1 dominuje** ve většině regionů.
-    -   Ale také vidíme, jaké regiony (*BE100, BE211, BE256 a BE258*) tahají **nahoru** ten **průměr RES_GE3**.
+    -   Ale také vidíme, jaké regiony (*BE100, BE211, BE256 a BE258*) **zvedají průměr RES_GE3**.
+
+## Úloha 2
+
+-   Nyní **sestavíme kontingenční tabulku** vyjadřující počet obydlí v jednotlivých kategoriích dle počtu bytových jednotek versus NUTS 3 oblast
+
+-   Následně navrhneme **hypotézu** o vlastnostech této tabulky a provedeme příslušný **test**
 
 ```{r}
 # region BEZZZ má pro všechny `building`s 0, takže součet je 0 a došlo by k dělení 0
-# proto ho tedy ostraníme pro testování
+# proto ho tedy odstraníme pro testování
 ct <- xtabs(values ~ geo + building, data = data[data$geo != "BEZZZ", ])
 print(head(ct))
-
-# Uděláme Chí-kvadrát test nezávislosti
-chi_test <- chisq.test(ct)
-print(chi_test)
 ```
 
 ### Interpretace
@@ -157,7 +161,7 @@ print(chi_test)
 
 -   V řádcích máme jednotlivé `geo`.
 -   Ve sloupcích máme `building`.
--   V každém řádku (tedy pro všechny různé `geo`) máme vždy tři hodnoty (`values`), každá pro jeden typ budody (`building`)
+-   V každém řádku (tedy pro všechny různé `geo`) máme vždy tři hodnoty (`values`), každá pro jeden typ budovy (`building`)
 
 #### Testování
 
@@ -165,4 +169,137 @@ print(chi_test)
 -   **Test:** Použijeme Pearsonův $\chi^2$ test nezávislosti.
     -   **Nulová hypotéza** $(H_0)$**:** Typ budov `building` a region `geo` jsou **nezávislé** veličiny.
     -   **Alternativní hypotéza** $(H_A)$**:** Typ budov `building` a region `geo` jsou **závislé** veličiny.
+
+```{r}
+# Uděláme Chí-kvadrát test nezávislosti
+chi_test <- chisq.test(ct)
+print(chi_test)
+```
+
 -   **Výsledek:** $\text{p-hodnota} \lt 2.2\cdot10^{-16}$ je pod standardní hladinou významnosti $\alpha = 0.05$. **ZAMÍTÁME tedy nulovou hypotézu ve prospěch alternativní hypotézy.**
+
+## Úloha 3
+
+-   Nyní navrhneme postupně tři dvojice nulových a alternativních hypotéz vedoucí na tři různé statistické testy
+
+### Test 1
+
+-   **Cíl:** Zkusíme otestovat na standardní hladině významnosti, zda počty obydlí (skrze všechny regiony), pro některou z dvojic typů obydlí, pochází ze stejného pravděpodobnostního rozdělení
+
+-   **Test:** **Kolmogorovovův-Smirnovův dvouvýběrový test** - v rámci explorativní analýzy jsme zjistili velké rozdíly jak v **rozptylu**, tak ve **špičatosti** a **šikmosti** pro **RES1/RES2/RES_GE3**. **Nebudeme** tedy využívat například **Mannův-Whitneyův** test, jelikož ten je **citlivý** právě na velké odchylky v rozptylu a tvaru pst. rozdělení
+
+-   **RES1 vs RES2**
+
+    -   **Nulová hypotéza** $(H_0)$**:** Počty obydlí pro typ RES1 a počty obydlí pro RES2 (skrze všechny regiony) pocházejí ze stejného rozdělení pravděpodobnosti
+
+    -   **Alternativní hypotéza** $(H_A)$**:** Počty obydlí pro typ RES1 a počty obydlí pro RES2 (skrze všechny regiony) pocházejí z různých rozdělení pravděpodobnosti
+
+-   **RES1 vs RES_GE3**
+
+    -   **Nulová hypotéza** $(H_0)$**:** Počty obydlí pro typ RES1 a počty obydlí pro RES_GE3 (skrze všechny regiony) pocházejí ze stejného rozdělení pravděpodobnosti
+
+    -   **Alternativní hypotéza** $(H_A)$**:** Počty obydlí pro typ RES1 a počty obydlí pro RES_GE3 (skrze všechny regiony) pocházejí z různých rozdělení pravděpodobnosti
+
+-   **RES_GE3 vs RES2**
+
+    -   **Nulová hypotéza** $(H_0)$**:** Počty obydlí pro typ RES_GE3 a počty obydlí pro RES2 (skrze všechny regiony) pocházejí ze stejného rozdělení pravděpodobnosti
+
+    -   **Alternativní hypotéza** $(H_A)$**:** Počty obydlí pro typ RES_GE3 a počty obydlí pro RES2 (skrze všechny regiony) pocházejí z různých rozdělení pravděpodobnosti
+
+```{r}
+
+res1_data <- df_clean$values[df_clean$building == "RES1"]
+res2_data <- df_clean$values[df_clean$building == "RES2"]
+res_ge3_data <- df_clean$values[df_clean$building == "RES_GE3"]
+
+# Provedení K-S testu
+ks_test_res1<- ks.test(res1_data, res2_data)
+ks_test_res2<- ks.test(res1_data, res_ge3_data)
+ks_test_res3<- ks.test(res_ge3_data, res2_data)
+
+cat("\nVýsledek K-S testu (RES1 vs RES2):\n")
+print(ks_test_res1)
+
+cat("\nVýsledek K-S testu (RES1 vs RES_GE3):\n")
+print(ks_test_res2)
+
+cat("\nVýsledek K-S testu (RES_GE3 vs RES2):\n")
+print(ks_test_res3)
+```
+
+-   **RES1 vs RES2**
+
+**Výsledek:** $\text{p-hodnota} \lt 2.2\cdot10^{-16}$ je pod standardní hladinou významnosti $\alpha = 0.05$. **ZAMÍTÁME tedy nulovou hypotézu ve prospěch alternativní hypotézy.**
+
+-   **RES1 vs RES_GE3**
+
+**Výsledek:** $\text{p-hodnota} = 3.273\cdot10^{-6}$ je pod standardní hladinou významnosti $\alpha = 0.05$. **ZAMÍTÁME tedy nulovou hypotézu ve prospěch alternativní hypotézy.**
+
+-   **RES_GE3 vs RES2**
+
+**Výsledek:** $\text{p-hodnota} = 1.027\cdot10^{-5}$ je pod standardní hladinou významnosti $\alpha = 0.05$. **ZAMÍTÁME tedy nulovou hypotézu ve prospěch alternativní hypotézy.**
+
+#### Závěr
+
+-   Na **standardní hladině významnosti** jsme tedy **zamítli nulovou hypotézu**
+-   To na základě předchozích pozorování, například rozdílností v **šikmosti** a **špičatosti**, není příliš překvapivé.
+-   Dává smysl, že je množství jednobytových jednotek bude jinak rozdělené mezi rurálnější regiony a urbanizovanější regiony než například jednotky 3 a více bytové.
+-   Prakticky vzato - třeba panelové domy se ve vesnických regionech nebudou vyskytovat skoro vůbec a bude tedy hodně regionů, kde skoro nejsou, naproti tomu 1 bytové jednotky budou rovnoměrněji rozdělené - domy bývají na vesnicích i ve městech.
+-   Celkově by toto pozorování odpovídalo tomu, že **RES1** mělo **nejmenší špičatost**, naproti tomu **RES_GE3 zdaleka nejvyšší**.
+
+### Test 2
+
+-   **Cíl:** Porovnáme **střední hodnotu počtu obydlí** typu **RES1** v rámci 1 regionu Belgie $\mu_B$ a regionu ze zbytku Evropy $\mu_E$
+-   **Test:** Jelikož dvouvýběrový T-test předpokládá, že dané výběry jsou z rozdělení se shodným rozptylem, a my tuto informaci nemáme (museli bychom provést například F test - **Tím bychom ale kumulovali statistickou chybu!**). Použijeme tedy namísto toho Welchův test.
+    -   **Nulová hypotéza** $(H_0)$**:** $\mu_B$ = $\mu_E$
+    -   **Alternativní hypotéza** $(H_A)$**:** $\mu_B$ != $\mu_E$
+
+```{r}
+df_clean_eu <- subset(df_raw,
+                   unit == "NR" &
+                   n_person == "TOTAL" &
+                   building %in% c("RES1", "RES2", "RES_GE3") &
+                   TIME_PERIOD == 2021 &
+                   nchar(as.character(geo)) == 5)
+
+df_clean_eu <- df_clean_eu[!is.na(df_clean_eu$values), c("geo", "building", "values")]
+df_clean_eu <- df_clean_eu[order(df_clean_eu$geo, df_clean_eu$building), ]
+
+res1_EU <- df_clean_eu$values[df_clean_eu$building == "RES1" & !grepl("^BE", df_clean_eu$geo)]
+res1_BEL <- df_clean$values[df_clean$building == "RES1"]
+
+t.test(res1_EU, res1_BEL, var.equal=F)
+```
+
+**Výsledek:** $\text{p-hodnota} = 0.155$ je nad standardní hladinou významnosti $\alpha = 0.05$. Zároveň konfidenční interval pokrývá hodnotu "$\mu_B$ - $\mu_E$ = **0**". Nulovou hypotézu tedy **nezamítáme** na standardní hladině významnosti $\alpha = 0.05$.
+
+#### Závěr
+
+-   Ve **zbytku Evropy** se střední hodnota počtu obydlí (která mají 1 bytovou jednotku) na jeden region **může rovnat** střední hodnotě počtu obydlí tohoto typu v **Belgii**.
+
+### Test 3
+
+-   **Cíl:** Zjistíme, zda existuje korelace mezi počtem domů (RES1) a počtem budov se 3 a více byty (RES_GE3) v rámci belgických regionů na standardní hladině významnosti
+
+-   **Test:** Jelikož z explorativní analýzy víme, že data (zejména pro RES_GE3) nesplňují předpoklad normality a obsahují odlehlé hodnoty, **není vhodné** použít klasický **Pearsonův korelační koeficient**. Použijeme proto jeho neparametrickou alternativu **Spearmanův pořadový korelační koeficient**
+
+-   **Nulová hypotéza** $(H_0)$**:** $\rho_S = 0$, Veličiny jsou nekorelované
+
+-   **Alternativní hypotéza** $(H_A)$**:** $\rho_S \neq 0$, Veličiny jsou korelované
+
+```{r}
+res1 <- df_clean$values[df_clean$building == "RES1"]
+res_ge3 <- df_clean$values[df_clean$building == "RES_GE3"]
+
+# Spearmanův korelační test
+cor_test <- cor.test(res1, res_ge3, method = "spearman")
+
+print(cor_test)
+```
+
+**Výsledek:** $\text{p-hodnota} \lt 2.2\cdot10^{-16}$ je pod standardní hladinou významnosti $\alpha = 0.05$. **ZAMÍTÁME tedy nulovou hypotézu ve prospěch alternativní hypotézy.**
+
+#### Závěr
+
+-   Vyšlo nám, že existuje poměrně **silná korelace** $\rho_S = 0.886693$ mezi **počtem domů** (RES1) a **počtem budov se 3 a více byty** (RES_GE3). Vzhledem k tomu, že nám k**orelační koeficient** vyšel **kladný**, znamená to, že tam, kde se staví více domů, se staví i více budov se 3 a více byty. Tedy poměrně logicky v obydlenějších regionech je více budov a v méně obydlených jich je méně.
+

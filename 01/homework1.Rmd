@@ -79,17 +79,17 @@ print(kurt)
 -   **RES_GE3** (Budovy se 3 a více byty):
 
     -   **Šikmost:** $4.54$ - Vysoká, kladná šikmost. Ve většině regionů je relativně málo bytovek, ale je pár regionů (nejspíše velkoměst), kde je koncentrace obrovská.
-    -   **Špičatost:** $22.0$ - Velmi vysoká špičatost. Data jsou velmi koncentrovaná s těžkými konci, //TODO
+    -   **Špičatost:** $22.0$ - Velmi vysoká špičatost. Data jsou velmi koncentrovaná s těžkými chvosty, což jasně ukazuje na přítomnost extrémních odlehlých hodnot (outlierů). V praxi to znamená, že zatímco ve většině regionů je bytovek málo, existuje několik málo specifických regionů, kde jejich počet extrémně vystřeluje nahoru.
 
 -   **RES1** (Rodinné domy - jedna bytová jednotka):
 
-    -   **Šikmost:** $0.95$ - Mírná, kladná šikmost. Blíží se nejvíce Gaussovskému rozdělení. // TODO
-    -   **Špičatost:** $-0.01$ - Prakticky nulová špičatost. // TODO
+    -   **Šikmost:** $0.95$ - Mírná, kladná šikmost. Blíží se nejvíce Gaussovskému rozdělení, což naznačuje, že rodinné domy jsou napříč Belgií rozprostřeny mnohem rovnoměrněji než bytové domy. Nenajdeme zde tak extrémní výkyvy.
+    -   **Špičatost:** $-0.01$ - Prakticky nulová špičatost. Tvar rozdělení téměř dokonale odpovídá normálnímu rozdělení.
 
 -   **RES2** (Dvojdomky - budovy s 2 byty):
 
     -   **Šikmost:** $2.60$ - Vysoká, kladná šikmost. Podobně jako u RES_GE3, ve většině regionů je relativně málo těchto dvojdomů, ale jsou zde i výjimky, kde je koncentrace velká.
-    -   **Špičatost:** $7.32$ - Vysoká špičatost. // TODO
+    -   **Špičatost:** $7.32$ - Vysoká špičatost. Podobně jako u bytovek je rozdělení tzv. leptokurtické s těžkými chvosty.
 
 ```{r}
 # --- Grafy ---
@@ -186,25 +186,25 @@ print(chi_test)
 
 -   **Cíl:** Zkusíme otestovat na standardní hladině významnosti, zda počty obydlí (skrze všechny regiony), pro některou z dvojic typů obydlí, pochází ze stejného pravděpodobnostního rozdělení
 
--   **Test:** **Kolmogorovovův-Smirnovův dvouvýběrový test** - v rámci explorativní analýzy jsme zjistili velké rozdíly jak v **rozptylu**, tak ve **špičatosti** a **šikmosti** pro **RES1/RES2/RES_GE3**. **Nebudeme** tedy využívat například **Mannův-Whitneyův** test, jelikož ten je **citlivý** právě na velké odchylky v rozptylu a tvaru pst. rozdělení
+-   **Test:** **Kolmogorovův-Smirnovův dvouvýběrový test** - v rámci explorativní analýzy jsme zjistili velké rozdíly jak v **rozptylu**, tak ve **špičatosti** a **šikmosti** pro **RES1/RES2/RES_GE3**. **Nebudeme** tedy využívat například **Mannův-Whitneyův** test, jelikož ten je **citlivý** právě na velké odchylky v rozptylu a tvaru pravděpodobnostní rozdělení.
 
 -   **RES1 vs RES2**
 
-    -   **Nulová hypotéza** $(H_0)$**:** Počty obydlí pro typ RES1 a počty obydlí pro RES2 (skrze všechny regiony) pocházejí ze stejného rozdělení pravděpodobnosti
+    -   **Nulová hypotéza** $(H_0)$**:** Počty obydlí pro typ RES1 a počty obydlí pro RES2 (skrze všechny regiony) pocházejí ze stejného rozdělení pravděpodobnosti.
 
-    -   **Alternativní hypotéza** $(H_A)$**:** Počty obydlí pro typ RES1 a počty obydlí pro RES2 (skrze všechny regiony) pocházejí z různých rozdělení pravděpodobnosti
+    -   **Alternativní hypotéza** $(H_A)$**:** Počty obydlí pro typ RES1 a počty obydlí pro RES2 (skrze všechny regiony) pocházejí z různých rozdělení pravděpodobnosti.
 
 -   **RES1 vs RES_GE3**
 
-    -   **Nulová hypotéza** $(H_0)$**:** Počty obydlí pro typ RES1 a počty obydlí pro RES_GE3 (skrze všechny regiony) pocházejí ze stejného rozdělení pravděpodobnosti
+    -   **Nulová hypotéza** $(H_0)$**:** Počty obydlí pro typ RES1 a počty obydlí pro RES_GE3 (skrze všechny regiony) pocházejí ze stejného rozdělení pravděpodobnosti.
 
-    -   **Alternativní hypotéza** $(H_A)$**:** Počty obydlí pro typ RES1 a počty obydlí pro RES_GE3 (skrze všechny regiony) pocházejí z různých rozdělení pravděpodobnosti
+    -   **Alternativní hypotéza** $(H_A)$**:** Počty obydlí pro typ RES1 a počty obydlí pro RES_GE3 (skrze všechny regiony) pocházejí z různých rozdělení pravděpodobnosti.
 
 -   **RES_GE3 vs RES2**
 
-    -   **Nulová hypotéza** $(H_0)$**:** Počty obydlí pro typ RES_GE3 a počty obydlí pro RES2 (skrze všechny regiony) pocházejí ze stejného rozdělení pravděpodobnosti
+    -   **Nulová hypotéza** $(H_0)$**:** Počty obydlí pro typ RES_GE3 a počty obydlí pro RES2 (skrze všechny regiony) pocházejí ze stejného rozdělení pravděpodobnosti.
 
-    -   **Alternativní hypotéza** $(H_A)$**:** Počty obydlí pro typ RES_GE3 a počty obydlí pro RES2 (skrze všechny regiony) pocházejí z různých rozdělení pravděpodobnosti
+    -   **Alternativní hypotéza** $(H_A)$**:** Počty obydlí pro typ RES_GE3 a počty obydlí pro RES2 (skrze všechny regiony) pocházejí z různých rozdělení pravděpodobnosti.
 
 ```{r}
 
@@ -213,18 +213,18 @@ res2_data <- df_clean$values[df_clean$building == "RES2"]
 res_ge3_data <- df_clean$values[df_clean$building == "RES_GE3"]
 
 # Provedení K-S testu
-ks_test_res1<- ks.test(res1_data, res2_data)
-ks_test_res2<- ks.test(res1_data, res_ge3_data)
-ks_test_res3<- ks.test(res_ge3_data, res2_data)
+ks_test_res12<- ks.test(res1_data, res2_data)
+ks_test_res13<- ks.test(res1_data, res_ge3_data)
+ks_test_res32<- ks.test(res_ge3_data, res2_data)
 
 cat("\nVýsledek K-S testu (RES1 vs RES2):\n")
-print(ks_test_res1)
+print(ks_test_res12)
 
 cat("\nVýsledek K-S testu (RES1 vs RES_GE3):\n")
-print(ks_test_res2)
+print(ks_test_res13)
 
 cat("\nVýsledek K-S testu (RES_GE3 vs RES2):\n")
-print(ks_test_res3)
+print(ks_test_res32)
 ```
 
 -   **RES1 vs RES2**
@@ -249,10 +249,10 @@ print(ks_test_res3)
 
 ### Test 2
 
--   **Cíl:** Porovnáme **střední hodnotu počtu obydlí** typu **RES1** v rámci 1 regionu Belgie $\mu_B$ a regionu ze zbytku Evropy $\mu_E$
+-   **Cíl:** Porovnáme **střední hodnotu počtu obydlí** typu **RES1** v rámci 1 regionu Belgie $\mu_B$ a regionu ze zbytku Evropy $\mu_E$.
 -   **Test:** Jelikož dvouvýběrový T-test předpokládá, že dané výběry jsou z rozdělení se shodným rozptylem, a my tuto informaci nemáme (museli bychom provést například F test - **Tím bychom ale kumulovali statistickou chybu!**). Použijeme tedy namísto toho Welchův test.
-    -   **Nulová hypotéza** $(H_0)$**:** $\mu_B$ = $\mu_E$
-    -   **Alternativní hypotéza** $(H_A)$**:** $\mu_B$ != $\mu_E$
+    -   **Nulová hypotéza** $(H_0)$**:** $\mu_B = \mu_E$
+    -   **Alternativní hypotéza** $(H_A)$**:** $\mu_B \neq \mu_E$
 
 ```{r}
 df_clean_eu <- subset(df_raw,
@@ -271,21 +271,21 @@ res1_BEL <- df_clean$values[df_clean$building == "RES1"]
 t.test(res1_EU, res1_BEL, var.equal=F)
 ```
 
-**Výsledek:** $\text{p-hodnota} = 0.155$ je nad standardní hladinou významnosti $\alpha = 0.05$. Zároveň konfidenční interval pokrývá hodnotu "$\mu_B$ - $\mu_E$ = **0**". Nulovou hypotézu tedy **nezamítáme** na standardní hladině významnosti $\alpha = 0.05$.
+**Výsledek:** $\text{p-hodnota} = 0.155$ je nad standardní hladinou významnosti $\alpha = 0.05$. Zároveň konfidenční interval pokrývá hodnotu $\mu_B - \mu_E = 0$. Nulovou hypotézu tedy **nezamítáme** na standardní hladině významnosti $\alpha = 0.05$.
 
 #### Závěr
 
--   Ve **zbytku Evropy** se střední hodnota počtu obydlí (která mají 1 bytovou jednotku) na jeden region **může rovnat** střední hodnotě počtu obydlí tohoto typu v **Belgii**.
+-   Na standardní hladině významnosti $\alpha = 0.05$ **nemáme dostatek statistických důkazů**, abychom zamítli nulovou hypotézu $(H_0)$ ve prospěch alternativní hypotézy $(H_A)$, tedy že skutečná střední hodnota počtu obydlí v Evropě je rozdílná od střední hodnoty počtu obydlí v Belgii.
 
 ### Test 3
 
--   **Cíl:** Zjistíme, zda existuje korelace mezi počtem domů (RES1) a počtem budov se 3 a více byty (RES_GE3) v rámci belgických regionů na standardní hladině významnosti
+-   **Cíl:** Zjistíme, zda existuje korelace mezi počtem domů (RES1) a počtem budov se 3 a více byty (RES_GE3) v rámci belgických regionů na standardní hladině významnosti.
 
--   **Test:** Jelikož z explorativní analýzy víme, že data (zejména pro RES_GE3) nesplňují předpoklad normality a obsahují odlehlé hodnoty, **není vhodné** použít klasický **Pearsonův korelační koeficient**. Použijeme proto jeho neparametrickou alternativu **Spearmanův pořadový korelační koeficient**
+-   **Test:** Jelikož z explorativní analýzy bylo zjištěno, že data (zejména pro RES_GE3) vykazují výraznou **kladnou šikmost** a **špičatost**. Nejspíše tedy porušují předpoklad normality, a proto ji raději nebudeme předpokládat. **Nebude vhodné** použít klasický **Pearsonův korelační koeficient**. Použijeme proto jeho neparametrickou alternativu **Spearmanův pořadový korelační koeficient.**
 
--   **Nulová hypotéza** $(H_0)$**:** $\rho_S = 0$, Veličiny jsou nekorelované
+-   **Nulová hypotéza** $(H_0)$**:** $\rho_S = 0$, Veličiny jsou nekorelované.
 
--   **Alternativní hypotéza** $(H_A)$**:** $\rho_S \neq 0$, Veličiny jsou korelované
+-   **Alternativní hypotéza** $(H_A)$**:** $\rho_S \neq 0$, Veličiny jsou korelované.
 
 ```{r}
 res1 <- df_clean$values[df_clean$building == "RES1"]
@@ -297,9 +297,8 @@ cor_test <- cor.test(res1, res_ge3, method = "spearman")
 print(cor_test)
 ```
 
-**Výsledek:** $\text{p-hodnota} \lt 2.2\cdot10^{-16}$ je pod standardní hladinou významnosti $\alpha = 0.05$. **ZAMÍTÁME tedy nulovou hypotézu ve prospěch alternativní hypotézy.**
+**Výsledek:** $\text{p-hodnota} \lt 2.2 \cdot 10^{-16}$ je pod standardní hladinou významnosti $\alpha = 0.05$. **ZAMÍTÁME tedy nulovou hypotézu ve prospěch alternativní hypotézy.**
 
 #### Závěr
 
--   Vyšlo nám, že existuje poměrně **silná korelace** $\rho_S = 0.886693$ mezi **počtem domů** (RES1) a **počtem budov se 3 a více byty** (RES_GE3). Vzhledem k tomu, že nám k**orelační koeficient** vyšel **kladný**, znamená to, že tam, kde se staví více domů, se staví i více budov se 3 a více byty. Tedy poměrně logicky v obydlenějších regionech je více budov a v méně obydlených jich je méně.
-
+-   Vyšlo nám, že existuje poměrně **silná kladná korelace** $(\rho_S \approx 0.887)$ mezi **počtem domů** (RES1) a **počtem budov se 3 a více byty** (RES_GE3). Prakticky to znamená, že tam, kde je více domů, se nachází i více budov se 3 a více byty. Poměrně logicky pak v obydlenějších regionech je více budov a v méně obydlených jich je méně.
